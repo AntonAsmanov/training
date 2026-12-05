@@ -1,6 +1,14 @@
 # Журнал тренировок
 
-Сайт работает на GitHub Pages и хранит результаты в выбранной Google Таблице. Посетитель вставляет ссылку на журнал, входит в свой аккаунт Google и при первом подключении подтверждает доступ к этому файлу. Для записи результатов и добавления недель нужны права редактора.
+[Открыть журнал тренировок](https://antonasmanov.github.io/training/)
+
+## Как подключить таблицу
+
+1. Вставьте ссылку на свою или выданную вам Google Таблицу.
+2. Нажмите «Подключить через Google» и войдите в аккаунт, у которого есть доступ к файлу.
+3. При первом подключении выберите указанную таблицу в окне Google и подтвердите доступ.
+
+Для просмотра достаточно доступа на чтение. Для сохранения результатов и добавления недель нужны права редактора. Другой файл можно подключить кнопкой «Сменить таблицу».
 
 ## Формат таблицы
 
@@ -12,11 +20,4 @@
 
 «Добавить неделю» продолжает цветовой цикл из таблицы и переносит оформление, объединения и проверки данных. Новые поля результатов остаются пустыми.
 
-## Публикация и вход через Google
-
-1. В настройках репозитория откройте **Settings → Pages**. Укажите **Deploy from a branch**, основную ветку и папку **/docs**. [Инструкция GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-2. В [Google Cloud Console](https://console.cloud.google.com/) включите Google Sheets API и Google Picker API. В Google Auth Platform настройте экран согласия и создайте OAuth-клиент типа **Web application**. Добавьте `https://antonasmanov.github.io` в **Authorized JavaScript origins**. В **Data Access** укажите `https://www.googleapis.com/auth/drive.file`. [Инструкция Google Sheets](https://developers.google.com/workspace/sheets/api/quickstart/js)
-3. Для аккаунтов в режиме тестирования укажите их в **Audience → Test users**. Для входа без списка тестировщиков выберите **Publish app** в этом же разделе.
-4. Создайте браузерный ключ в этом же Google Cloud проекте. Ограничьте его Google Picker API и сайтами `https://antonasmanov.github.io/*` и `https://docs.google.com/*`. Внесите OAuth Client ID, браузерный ключ и номер проекта в `docs/config.mjs`. [Инструкция Google Picker](https://developers.google.com/workspace/drive/picker/guides/web-picker)
-
-Ссылка на таблицу хранится в браузере. Токен Google хранится в памяти страницы до перезагрузки или истечения срока, а запросы к таблице идут напрямую в Google Sheets API.
+[Политика конфиденциальности](https://antonasmanov.github.io/training/privacy.html)
