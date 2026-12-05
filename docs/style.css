@@ -55,6 +55,24 @@ legend{font-size:.9rem;font-weight:750;padding:0 4px}
   display: block;
   color: var(--accent);
 }
+.site-footer {
+  padding-block: 20px 28px;
+  border-top: 1px solid var(--line);
+  font-size: .9rem;
+}
+.privacy {
+  max-width: 760px;
+}
+.privacy h1 {
+  font-size: clamp(1.9rem, 6vw, 3.2rem);
+  overflow-wrap: anywhere;
+}
+.privacy section + section {
+  margin-top: 24px;
+}
+.privacy p:last-child {
+  margin-bottom: 0;
+}
 .save-bar{position:sticky;bottom:10px;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:10px 14px;box-shadow:0 6px 25px #122b2515}
 #draft-status{font-size:.9rem;color:var(--muted)}
 @media(max-width:620px){.wrap{width:calc(100% - 24px)}.filters{grid-template-columns:1fr}.section-title{align-items:flex-start}.save-bar{flex-wrap:wrap}.save-bar button{flex:1}.bar button{font-size:.875rem}.sheet-info{align-items:flex-start}}

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Журнал тренировок с синхронизацией с Google Таблицами">
   <title>Журнал тренировок</title>
-  <link rel="stylesheet" href="./style.css?v=3">
+  <link rel="stylesheet" href="./style.css?v=4">
   <script src="https://accounts.google.com/gsi/client" async></script>
-  <script type="module" src="./app.mjs?v=3"></script>
+  <script type="module" src="./app.mjs?v=4"></script>
 </head>
 <body>
   <header class="top"><div class="wrap bar">
@@ -17,9 +17,10 @@
   <main class="wrap">
     <p class="eyebrow">Личный журнал</p>
     <h1>Журнал тренировок</h1>
+    <p>Просматривайте и записывайте результаты в своей Google Таблице, сравнивайте подходы с прошлой неделей и добавляйте новые недели.</p>
     <section id="connection" class="card" aria-labelledby="connection-title">
       <h2 id="connection-title">Подключите Google Таблицу</h2>
-      <p>Вставьте ссылку на журнал и войдите в аккаунт Google, у которого есть доступ к файлу.</p>
+      <p>Вставьте ссылку на журнал и войдите через Google. При первом подключении подтвердите доступ к этой таблице.</p>
       <form id="connect">
         <label for="sheet-url">Ссылка на таблицу</label>
         <input id="sheet-url" type="url" placeholder="https://docs.google.com/spreadsheets/d/…" required>
@@ -44,5 +45,8 @@
       </form>
     </section>
   </main>
+  <footer class="wrap site-footer">
+    <a href="./privacy.html">Политика конфиденциальности</a>
+  </footer>
 </body>
 </html>

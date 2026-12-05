@@ -1,6 +1,6 @@
 # Журнал тренировок
 
-Сайт работает на GitHub Pages и хранит результаты в выбранной Google Таблице. Посетитель подключает свой аккаунт Google и вставляет ссылку на журнал. Для записи результатов и добавления недель нужны права редактора.
+Сайт работает на GitHub Pages и хранит результаты в выбранной Google Таблице. Посетитель вставляет ссылку на журнал, входит в свой аккаунт Google и при первом подключении подтверждает доступ к этому файлу. Для записи результатов и добавления недель нужны права редактора.
 
 ## Формат таблицы
 
@@ -15,8 +15,8 @@
 ## Публикация и вход через Google
 
 1. В настройках репозитория откройте **Settings → Pages**. Укажите **Deploy from a branch**, основную ветку и папку **/docs**. [Инструкция GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
-2. В [Google Cloud Console](https://console.cloud.google.com/) включите Google Sheets API. В Google Auth Platform настройте экран согласия и создайте OAuth-клиент типа **Web application**. Добавьте `https://antonasmanov.github.io` в **Authorized JavaScript origins**. Для локальной проверки можно дополнительно зарегистрировать `http://localhost:8000`. [Инструкция Google](https://developers.google.com/workspace/sheets/api/quickstart/js)
-3. Для личных Google-аккаунтов в режиме тестирования укажите их в **Audience → Test users**. При запуске для более широкой аудитории настройте публикацию и, если Google потребует, проверку OAuth-приложения.
-4. Вставьте публичный OAuth Client ID в `docs/config.mjs`, чтобы все посетители использовали его автоматически. На сайте останется вставить ссылку на таблицу и нажать «Подключить через Google».
+2. В [Google Cloud Console](https://console.cloud.google.com/) включите Google Sheets API и Google Picker API. В Google Auth Platform настройте экран согласия и создайте OAuth-клиент типа **Web application**. Добавьте `https://antonasmanov.github.io` в **Authorized JavaScript origins**. В **Data Access** укажите `https://www.googleapis.com/auth/drive.file`. [Инструкция Google Sheets](https://developers.google.com/workspace/sheets/api/quickstart/js)
+3. Для аккаунтов в режиме тестирования укажите их в **Audience → Test users**. Для входа без списка тестировщиков выберите **Publish app** в этом же разделе.
+4. Создайте браузерный ключ в этом же Google Cloud проекте. Ограничьте его Google Picker API и сайтами `https://antonasmanov.github.io/*` и `https://docs.google.com/*`. Внесите OAuth Client ID, браузерный ключ и номер проекта в `docs/config.mjs`. [Инструкция Google Picker](https://developers.google.com/workspace/drive/picker/guides/web-picker)
 
 Ссылка на таблицу хранится в браузере. Токен Google хранится в памяти страницы до перезагрузки или истечения срока, а запросы к таблице идут напрямую в Google Sheets API.

@@ -1,4 +1,5 @@
-import { googleClientId } from './config.mjs';
+import { googleClientId, googlePickerApiKey, googleCloudProjectNumber } from './config.mjs?v=4';
+import { confirmSpreadsheet } from './picker.mjs';
 import { parseLink, readJournal, nextWeekRequests, cellUpdate } from './sheet.mjs';
 
 const el = (id) => document.getElementById(id);
@@ -8,7 +9,7 @@ const saved = (key) => {
 const remember = (key, value) => {
   try { localStorage.setItem(`training.${key}`, value); } catch {}
 };
-const scope = 'https://www.googleapis.com/auth/spreadsheets';
+const scope = 'https://www.googleapis.com/auth/drive.file';
 let access = null;
 let current = null;
 let weekCol;
@@ -47,14 +48,17 @@ function refreshControls() {
 }
 
 function authorize() {
-  if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(googleClientId)) {
+  if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(googleClientId) ||
+      !googlePickerApiKey || !/^\d+$/.test(googleCloudProjectNumber)) {
     throw new Error('Вход через Google пока не настроен. Обратитесь к владельцу сайта.');
   }
   if (!globalThis.google?.accounts?.oauth2) throw new Error('Сервис входа Google ещё не загрузился. Попробуйте снова.');
   return new Promise((resolve, reject) => {
     const fail = (label) => reject(new Error(label));
     const client = google.accounts.oauth2.initTokenClient({
-      client_id: googleClientId, scope,
+      client_id: googleClientId,
+      scope,
+      include_granted_scopes: false,
       callback(result) {
         if (!result.access_token || !google.accounts.oauth2.hasGrantedAllScopes(result, scope)) {
           fail('Google не предоставил доступ к таблицам. Попробуйте подключиться снова.');
@@ -90,13 +94,17 @@ async function api(id, suffix = '', options = {}) {
     showConnection(false);
     throw new Error('Сеанс Google истёк. Подключите таблицу снова.');
   }
-  if (response.status === 404) throw new Error('Файл не найден. Проверьте ссылку и доступ к таблице.');
+  if (response.status === 404) {
+    throw Object.assign(new Error('Файл не найден. Проверьте ссылку и доступ к таблице.'), { fileAccessRequired: true });
+  }
   const payload = await response.json();
   if (!response.ok) {
     if (response.status === 403 && payload.error?.details?.some(item => item.reason === 'SERVICE_DISABLED')) {
       throw new Error('В проекте Google Cloud нужно включить Google Sheets API.');
     }
-    if (response.status === 403) throw new Error('У выбранного аккаунта Google нет необходимых прав на файл.');
+    if (response.status === 403) {
+      throw Object.assign(new Error('У выбранного аккаунта Google нет необходимых прав на файл.'), { fileAccessRequired: true });
+    }
     if (response.status === 429) throw new Error('Слишком много запросов к Google. Повторите чуть позже.');
     if (isWrite && response.status >= 500) throw new Error('Google не подтвердил запись. Обновите журнал перед повтором.');
     throw new Error(payload.error?.message || 'Google Таблицы вернули ошибку.');
@@ -125,6 +133,23 @@ async function load(ref) {
     } catch (error) { layoutError = error; }
   }
   throw layoutError ?? new Error('На листах файла не найден журнал тренировок.');
+}
+
+async function connectSpreadsheet(ref) {
+  try {
+    return await load(ref);
+  } catch (error) {
+    if (!error.fileAccessRequired) throw error;
+    message('Подтвердите доступ к таблице в окне Google.');
+    await confirmSpreadsheet({
+      id: ref.id,
+      token: access.token,
+      apiKey: googlePickerApiKey,
+      projectNumber: googleCloudProjectNumber,
+    });
+    message('Загружаю таблицу…');
+    return load(ref);
+  }
 }
 
 function showConnection(hideJournal) {
@@ -185,7 +210,7 @@ function renderPreviousSet(journal, week, row, set) {
   previous.className = 'previous-set';
   const label = document.createElement('strong');
   label.textContent = `Прошлая неделя · ${week.number}`;
-  previous.append(label, document.createTextNode(values.join(' · ') || 'Нет записей'));
+  previous.append(label, document.createTextNode(` ${values.join(' · ') || 'Нет записей'}`));
   return previous;
 }
 
@@ -329,7 +354,7 @@ el('connect').addEventListener('submit', event => {
     if (!access || access.expires < Date.now()) access = await authorize();
     const previousId = current?.ref.id;
     const previousTab = current?.journal.properties.sheetId;
-    const next = await load(ref);
+    const next = await connectSpreadsheet(ref);
     if (previousId === ref.id && previousTab === next.journal.properties.sheetId && dirty) {
       el('connection').hidden = true;
       message('Доступ к Google Таблицам восстановлен.');
