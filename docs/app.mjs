@@ -1,6 +1,6 @@
 import { googleClientId, googlePickerApiKey, googleCloudProjectNumber } from './config.mjs?v=4';
 import { confirmSpreadsheet } from './picker.mjs';
-import { parseLink, readJournal, nextWeekRequests, cellUpdate } from './sheet.mjs';
+import { parseLink, readJournal, nextWeekRequests, cellUpdate } from './sheet.mjs?v=5';
 
 const el = (id) => document.getElementById(id);
 const saved = (key) => {
@@ -16,6 +16,7 @@ let weekCol;
 let dayRow;
 let busy = false;
 let dirty = false;
+const openGuides = new Set();
 
 el('sheet-url').value = saved('url');
 
@@ -214,11 +215,61 @@ function renderPreviousSet(journal, week, row, set) {
   return previous;
 }
 
+function createExerciseGuide(exercise) {
+  const { row, name, technique, cues, videoUrl } = exercise;
+  if (!technique && !cues && !videoUrl) return null;
+  const key = `${row}:${name}`;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary guide-toggle';
+  button.textContent = 'Подсказки';
+  button.setAttribute('aria-label', `Подсказки к упражнению «${name}»`);
+  const panel = document.createElement('div');
+  panel.className = 'exercise-guide';
+  panel.id = `exercise-guide-${row}`;
+  button.setAttribute('aria-controls', panel.id);
+  for (const [label, value] of [['Техника', technique], ['Подсказки', cues]]) {
+    if (!value) continue;
+    const section = document.createElement('section');
+    const title = document.createElement('h4');
+    title.textContent = label;
+    const description = document.createElement('p');
+    description.textContent = value;
+    section.append(title, description);
+    panel.append(section);
+  }
+  if (videoUrl) {
+    const link = document.createElement('a');
+    link.className = 'guide-video';
+    link.href = videoUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Смотреть видео';
+    panel.append(link);
+  }
+  const show = (expanded) => {
+    button.setAttribute('aria-expanded', String(expanded));
+    panel.hidden = !expanded;
+  };
+  show(openGuides.has(key));
+  button.addEventListener('click', () => {
+    if (panel.hidden) openGuides.add(key);
+    else openGuides.delete(key);
+    show(openGuides.has(key));
+  });
+  return { button, panel };
+}
+
 function renderExercise(journal, week, previousWeek, exercise) {
   const card = document.createElement('article');
   card.className = 'card exercise';
+  const header = document.createElement('div');
+  header.className = 'exercise-heading';
   const heading = document.createElement('h3');
   heading.textContent = exercise.name;
+  header.append(heading);
+  const guide = createExerciseGuide(exercise);
+  if (guide) header.append(guide.button);
   const plan = document.createElement('p');
   plan.className = 'plan';
   plan.textContent = [
@@ -269,7 +320,9 @@ function renderExercise(journal, week, previousWeek, exercise) {
     if (previousWeek) group.append(renderPreviousSet(journal, previousWeek, exercise.row, set));
     sets.append(group);
   }
-  card.append(heading, plan, sets);
+  card.append(header, plan);
+  if (guide) card.append(guide.panel);
+  card.append(sets);
   el('exercises').append(card);
 }
 
@@ -360,6 +413,7 @@ el('connect').addEventListener('submit', event => {
       message('Доступ к Google Таблицам восстановлен.');
       return;
     }
+    if (previousId !== ref.id || previousTab !== next.journal.properties.sheetId) openGuides.clear();
     current = next;
     weekCol = undefined;
     dayRow = undefined;

@@ -1,6 +1,15 @@
 const weekPattern = /недел[яюи]\s*(\d+)/iu;
 const text = (cell) => cell?.formattedValue ?? Object.values(cell?.effectiveValue ?? cell?.userEnteredValue ?? {})[0]?.toString() ?? '';
 
+function videoLink(cell) {
+  try {
+    const url = new URL((cell?.hyperlink || text(cell)).trim());
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
+  } catch {
+    return '';
+  }
+}
+
 export function parseLink(input) {
   let url;
   try { url = new URL(input.trim()); } catch {}
@@ -57,6 +66,11 @@ export function readJournal(data) {
     if (heading.weeks.length !== weeks.length || weeks.some((week, i) => heading.weeks[i].col !== week.col)) {
       throw new Error('Проверьте, что блоки недель выровнены во всех тренировках.');
     }
+    const findGuideColumn = (pattern) => rows[row].values.findIndex((value, column) =>
+      column > exerciseCol && column < weeks[0].col && pattern.test(text(value).trim()));
+    const techniqueCol = findGuideColumn(/^техника(?:[\s:]|$)/iu);
+    const cuesCol = findGuideColumn(/^подсказк/iu);
+    const videoCol = findGuideColumn(/^(?:видео(?:\s|$)|ссылка\s+на\s+видео)/iu);
     const nextTitle = headings[index + 1]?.titleRow ?? rows.length;
     let endRow = row + 1;
     while (endRow < nextTitle && !/^замечани/iu.test(at(endRow, 0)) && !/^замечани/iu.test(at(endRow, weeks[0].col))) endRow++;
@@ -69,6 +83,9 @@ export function readJournal(data) {
         row: exerciseRow, name, order: at(exerciseRow, exerciseCol - 1), planSets,
         reps: at(exerciseRow, exerciseCol + 2), rest: at(exerciseRow, exerciseCol + 8),
         sets: /^\d+$/.test(planSets) && Number(planSets) > 0 ? Number(planSets) : null,
+        technique: at(exerciseRow, techniqueCol),
+        cues: at(exerciseRow, cuesCol),
+        videoUrl: videoLink(cell(exerciseRow, videoCol)),
       });
     }
     return { titleRow, headerRow: row, endRow, exercises, title: at(titleRow, exerciseCol - 1) || at(titleRow, 0) || `Тренировка ${index + 1}` };

@@ -37,6 +37,43 @@ a{color:var(--accent);font-weight:700;overflow-wrap:anywhere;text-underline-offs
 .section-title h2{margin:0}
 #week-label{white-space:nowrap;border-left:4px solid var(--week-color,var(--accent));padding-left:9px;color:var(--muted);font-size:.9rem;font-weight:700}
 .exercise{margin-bottom:12px}
+.exercise-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.guide-toggle {
+  font-size: .875rem;
+}
+.guide-toggle[aria-expanded="true"] {
+  background: #e3eee6;
+  border-color: #8bad9a;
+}
+.exercise-guide {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  border-left: 3px solid #498d70;
+  border-radius: 8px;
+  background: var(--bg);
+}
+.exercise-guide h4 {
+  margin: 0 0 4px;
+  color: var(--accent);
+  font-size: .9375rem;
+}
+.exercise-guide p {
+  margin: 0;
+  color: var(--text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.guide-video {
+  justify-self: start;
+  padding: 8px 0;
+}
 .plan{margin:5px 0 15px;font-size:.9rem}
 .sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px}
 fieldset{margin:0;min-width:0;padding:8px 10px 11px;border:1px solid var(--line);border-radius:10px}
