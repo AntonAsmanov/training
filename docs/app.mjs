@@ -17,7 +17,6 @@ let busy = false;
 let dirty = false;
 
 el('sheet-url').value = saved('url');
-el('client-id').value = saved('client') || googleClientId;
 
 function message(value, error = false) {
   el('notice').textContent = value;
@@ -47,18 +46,21 @@ function refreshControls() {
   el('draft-status').textContent = dirty ? 'Есть несохранённые изменения' : 'Результаты сохранены';
 }
 
-function authorize(clientId) {
+function authorize() {
+  if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(googleClientId)) {
+    throw new Error('Вход через Google пока не настроен. Обратитесь к владельцу сайта.');
+  }
   if (!globalThis.google?.accounts?.oauth2) throw new Error('Сервис входа Google ещё не загрузился. Попробуйте снова.');
   return new Promise((resolve, reject) => {
     const fail = (label) => reject(new Error(label));
     const client = google.accounts.oauth2.initTokenClient({
-      client_id: clientId, scope,
+      client_id: googleClientId, scope,
       callback(result) {
         if (!result.access_token || !google.accounts.oauth2.hasGrantedAllScopes(result, scope)) {
           fail('Google не предоставил доступ к таблицам. Попробуйте подключиться снова.');
           return;
         }
-        resolve({ token: result.access_token, expires: Date.now() + (Number(result.expires_in) - 15) * 1000, clientId });
+        resolve({ token: result.access_token, expires: Date.now() + (Number(result.expires_in) - 15) * 1000 });
       },
       error_callback() { fail('Окно входа Google закрылось или было заблокировано браузером.'); },
     });
@@ -143,6 +145,7 @@ function pickOptions(select, items, key, label, selected) {
 function render() {
   const { ref, title, journal } = current;
   const week = journal.weeks.find(item => item.col === weekCol) ?? journal.weeks.at(-1);
+  const previousWeek = journal.weeks[journal.weeks.indexOf(week) - 1];
   const day = journal.days.find(item => item.titleRow === dayRow) ?? journal.days.find(item => item.exercises.length) ?? journal.days[0];
   weekCol = week.col;
   dayRow = day.titleRow;
@@ -154,7 +157,7 @@ function render() {
   el('week-label').textContent = `Неделя ${week.number}`;
   el('week-label').style.setProperty('--week-color', week.color || 'var(--accent)');
   el('exercises').replaceChildren();
-  for (const exercise of day.exercises) renderExercise(journal, week, exercise);
+  for (const exercise of day.exercises) renderExercise(journal, week, previousWeek, exercise);
   if (!day.exercises.length) {
     const empty = document.createElement('p');
     empty.className = 'card';
@@ -168,7 +171,25 @@ function render() {
   refreshControls();
 }
 
-function renderExercise(journal, week, exercise) {
+function resultText(cell) {
+  return cell?.formattedValue ?? Object.values(cell?.userEnteredValue ?? {})[0]?.toString() ?? '';
+}
+
+function renderPreviousSet(journal, week, row, set) {
+  const start = week.col + set * 3;
+  const values = ['Вес', 'Повторы', 'Боль в суставах'].map((label, offset) => {
+    const value = resultText(journal.cell(row, start + offset)).trim();
+    return value === '' ? '' : `${label}: ${value}`;
+  }).filter(Boolean);
+  const previous = document.createElement('p');
+  previous.className = 'previous-set';
+  const label = document.createElement('strong');
+  label.textContent = `Прошлая неделя · ${week.number}`;
+  previous.append(label, document.createTextNode(values.join(' · ') || 'Нет записей'));
+  return previous;
+}
+
+function renderExercise(journal, week, previousWeek, exercise) {
   const card = document.createElement('article');
   card.className = 'card exercise';
   const heading = document.createElement('h3');
@@ -195,9 +216,8 @@ function renderExercise(journal, week, exercise) {
     ['Вес', 'Повторения', 'Боль в суставах'].forEach((name, offset) => {
       const col = base + offset;
       const cell = journal.cell(exercise.row, col);
-      const storedValue = cell?.userEnteredValue;
-      const formula = storedValue?.formulaValue;
-      const initial = cell?.formattedValue ?? Object.values(storedValue ?? {})[0]?.toString() ?? '';
+      const formula = cell?.userEnteredValue?.formulaValue;
+      const initial = resultText(cell);
       const choices = cell?.dataValidation?.condition;
       const label = document.createElement('label');
       label.textContent = name;
@@ -221,6 +241,7 @@ function renderExercise(journal, week, exercise) {
       fields.append(label);
     });
     group.append(title, fields);
+    if (previousWeek) group.append(renderPreviousSet(journal, previousWeek, exercise.row, set));
     sets.append(group);
   }
   card.append(heading, plan, sets);
@@ -305,15 +326,7 @@ el('connect').addEventListener('submit', event => {
   event.preventDefault();
   run(async () => {
     const ref = parseLink(el('sheet-url').value);
-    const clientId = el('client-id').value.trim();
-    if (!access || access.expires < Date.now() || access.clientId !== clientId) {
-      if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
-        el('oauth-settings').open = true;
-        el('client-id').focus();
-        throw new Error('Укажите OAuth Client ID веб-приложения Google.');
-      }
-      access = await authorize(clientId);
-    }
+    if (!access || access.expires < Date.now()) access = await authorize();
     const previousId = current?.ref.id;
     const previousTab = current?.journal.properties.sheetId;
     const next = await load(ref);
@@ -326,7 +339,6 @@ el('connect').addEventListener('submit', event => {
     weekCol = undefined;
     dayRow = undefined;
     remember('url', el('sheet-url').value.trim());
-    remember('client', clientId);
     el('connection').hidden = true;
     render();
     message('');

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Журнал тренировок с синхронизацией с Google Таблицами">
   <title>Журнал тренировок</title>
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=3">
   <script src="https://accounts.google.com/gsi/client" async></script>
-  <script type="module" src="./app.mjs?v=2"></script>
+  <script type="module" src="./app.mjs?v=3"></script>
 </head>
 <body>
   <header class="top"><div class="wrap bar">
@@ -23,11 +23,6 @@
       <form id="connect">
         <label for="sheet-url">Ссылка на таблицу</label>
         <input id="sheet-url" type="url" placeholder="https://docs.google.com/spreadsheets/d/…" required>
-        <details id="oauth-settings">
-          <summary>Настройки подключения</summary>
-          <label for="client-id">OAuth Client ID</label>
-          <input id="client-id" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
-        </details>
         <div class="actions"><button type="submit" id="sign-in">Подключить через Google</button><button type="button" id="cancel" class="secondary" hidden>Отмена</button></div>
       </form>
     </section>
