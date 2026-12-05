@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Журнал тренировок с синхронизацией с Google Таблицами">
+  <title>Журнал тренировок</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://accounts.google.com/gsi/client" async></script>
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <header class="top"><div class="wrap bar">
+    <span class="brand"><span class="mark" aria-hidden="true">Т</span> Тренировки</span>
+    <button id="change" class="secondary" type="button" hidden>Сменить таблицу</button>
+  </div></header>
+  <main class="wrap">
+    <p class="eyebrow">Личный журнал</p>
+    <h1>Журнал тренировок</h1>
+    <section id="connection" class="card" aria-labelledby="connection-title">
+      <h2 id="connection-title">Подключите Google Таблицу</h2>
+      <p>Вставьте ссылку на журнал и войдите в аккаунт Google, у которого есть доступ к файлу.</p>
+      <form id="connect">
+        <label for="sheet-url">Ссылка на таблицу</label>
+        <input id="sheet-url" type="url" placeholder="https://docs.google.com/spreadsheets/d/…" required>
+        <details id="oauth-settings">
+          <summary>Настройки подключения</summary>
+          <label for="client-id">OAuth Client ID</label>
+          <input id="client-id" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+        </details>
+        <div class="actions"><button type="submit" id="sign-in">Подключить через Google</button><button type="button" id="cancel" class="secondary" hidden>Отмена</button></div>
+      </form>
+    </section>
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+    <section id="journal" hidden aria-label="Тренировки">
+      <div class="card selector">
+        <div class="sheet-info"><a id="source" target="_blank" rel="noopener noreferrer">Google Таблица</a>
+          <button type="button" class="secondary" id="refresh">Обновить</button></div>
+        <div class="filters">
+          <label>Неделя <select id="week"></select></label>
+          <label>День тренировки <select id="day"></select></label>
+          <button type="button" id="add-week" class="secondary">Добавить неделю</button>
+        </div>
+      </div>
+      <div class="section-title"><h2 id="day-title"></h2><span id="week-label"></span></div>
+      <form id="results">
+        <div id="exercises"></div>
+        <div id="save-bar" class="save-bar" hidden><span id="draft-status"></span><button type="submit" id="save">Сохранить результаты</button></div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
