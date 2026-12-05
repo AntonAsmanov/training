@@ -107,8 +107,17 @@ async function load(ref) {
   const targets = ref.gid === null ? tabs : tabs.filter(tab => tab.properties.sheetId === ref.gid);
   if (!targets.length) throw new Error('Лист по указанной ссылке не найден.');
   let layoutError;
+  const format = 'backgroundColor,backgroundColorStyle,borders';
+  const cellFields = [
+    'formattedValue',
+    'userEnteredValue',
+    'effectiveValue',
+    `userEnteredFormat(${format})`,
+    `effectiveFormat(${format})`,
+    'dataValidation',
+  ].join(',');
+  const fields = `sheets(properties,merges,data(columnMetadata(pixelSize),rowData(values(${cellFields}))))`;
   for (const { properties: tab } of targets) {
-    const fields = 'sheets(properties,merges,data(startRow,startColumn,columnMetadata(pixelSize),rowData(values(formattedValue,userEnteredValue,effectiveValue,userEnteredFormat(backgroundColor,backgroundColorStyle,borders),effectiveFormat(backgroundColor,backgroundColorStyle,borders),dataValidation)))';
     const query = new URLSearchParams({ ranges: `'${tab.title.replaceAll("'", "''")}'`, fields });
     const data = await api(ref.id, `?${query}`);
     // A1 notation may select a hidden or renamed sheet only when its ID also matches.
