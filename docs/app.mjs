@@ -67,6 +67,7 @@ function authorize(clientId) {
 }
 
 async function api(id, suffix = '', options = {}) {
+  const isWrite = suffix === ':batchUpdate';
   if (!access || access.expires < Date.now()) {
     access = null;
     showConnection(false);
@@ -80,7 +81,7 @@ async function api(id, suffix = '', options = {}) {
       cache: 'no-store',
     });
   } catch {
-    throw new Error(options.body ? 'Связь прервалась. Обновите журнал, чтобы узнать, сохранились ли изменения.' : 'Google Таблицы недоступны. Проверьте соединение.');
+    throw new Error(isWrite ? 'Связь прервалась. Обновите журнал, чтобы узнать, сохранились ли изменения.' : 'Google Таблицы недоступны. Проверьте соединение.');
   }
   if (response.status === 401) {
     access = null;
@@ -95,32 +96,26 @@ async function api(id, suffix = '', options = {}) {
     }
     if (response.status === 403) throw new Error('У выбранного аккаунта Google нет необходимых прав на файл.');
     if (response.status === 429) throw new Error('Слишком много запросов к Google. Повторите чуть позже.');
-    if (options.body && response.status >= 500) throw new Error('Google не подтвердил запись. Обновите журнал перед повтором.');
+    if (isWrite && response.status >= 500) throw new Error('Google не подтвердил запись. Обновите журнал перед повтором.');
     throw new Error(payload.error?.message || 'Google Таблицы вернули ошибку.');
   }
   return payload;
 }
 
 async function load(ref) {
-  const meta = await api(ref.id, '?fields=properties(title),sheets(properties(sheetId,title,index,sheetType))');
+  const meta = await api(ref.id);
   const tabs = (meta.sheets ?? []).filter(tab => tab.properties.sheetType === 'GRID');
   const targets = ref.gid === null ? tabs : tabs.filter(tab => tab.properties.sheetId === ref.gid);
   if (!targets.length) throw new Error('Лист по указанной ссылке не найден.');
   let layoutError;
-  const format = 'backgroundColor,backgroundColorStyle,borders';
-  const cellFields = [
-    'formattedValue',
-    'userEnteredValue',
-    'effectiveValue',
-    `userEnteredFormat(${format})`,
-    `effectiveFormat(${format})`,
-    'dataValidation',
-  ].join(',');
-  const fields = `sheets(properties,merges,data(columnMetadata(pixelSize),rowData(values(${cellFields}))))`;
   for (const { properties: tab } of targets) {
-    const query = new URLSearchParams({ ranges: `'${tab.title.replaceAll("'", "''")}'`, fields });
-    const data = await api(ref.id, `?${query}`);
-    // A1 notation may select a hidden or renamed sheet only when its ID also matches.
+    const data = await api(ref.id, ':getByDataFilter', {
+      method: 'POST',
+      body: JSON.stringify({
+        dataFilters: [{ gridRange: { sheetId: tab.sheetId } }],
+        includeGridData: true,
+      }),
+    });
     const sheet = data.sheets?.find(entry => entry.properties.sheetId === tab.sheetId);
     if (!sheet) continue;
     try {
